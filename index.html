@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pré-Fechamento do BCO</title>
+<style>
+:root{--bg:#e9edf1;--card:#fff;--ink:#13212c;--mut:#5b6b78;--line:#d3dae1;--acc:#17405e;--onacc:#fff;--ad:#6a3fb5;--at:#c26a00;--ok:#2a7a4b;--bad:#b3261e;--soft:#f3f6f8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1820;--card:#17232d;--ink:#e6edf2;--mut:#93a4b1;--line:#2a3a47;--acc:#7fb4d8;--onacc:#0f1820;--ad:#b79cf0;--at:#f0a043;--ok:#5cc489;--bad:#ff8a80;--soft:#1d2c38;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:4px 0 12px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.drop{display:block;border:2px dashed var(--mut);border-radius:10px;padding:22px 16px;text-align:center;cursor:pointer;background:var(--card);font-weight:600}
+.drop.over,.drop:focus-within{border-color:var(--acc);background:var(--soft)}
+.drop small{display:block;font-weight:400;color:var(--mut);margin-top:4px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.sign{display:none;margin:12px 0;background:#10161b;color:#ffb000;font:600 .95rem ui-monospace,Consolas,monospace;padding:10px 14px;border-radius:6px;letter-spacing:.03em;border:3px solid #2a343c}
+.sign b{color:#ffd36b}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;padding:12px;font:600 1rem inherit;font-family:inherit;border:2px solid var(--acc);background:var(--card);color:var(--acc);border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.tabs button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--at);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:5px 11px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.chip b{font-variant-numeric:tabular-nums}
+input[type=search],input[type=number]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input[type=number]{width:70px}
+.btn{font:inherit;font-size:.85rem;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.btn.fill{background:var(--acc);color:var(--onacc)}
+.pos{border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.pos p{margin:0 0 4px}
+.pos ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:.88rem}
+.pos .tag{color:var(--bad);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi span{color:var(--mut);font-size:.82rem}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--line);margin:4px 0 6px}
+.bar i{display:block;min-width:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem;color:var(--mut);margin-bottom:12px}
+.leg u{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;text-decoration:none}
+.hours{display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:6px}
+.hc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:.7rem;color:var(--mut);min-width:0}
+.hc .st{width:100%;display:flex;flex-direction:column;border-radius:3px 3px 0 0;overflow:hidden}
+.hc .st i{display:block}
+.wrap{overflow-x:auto;max-height:480px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--soft);z-index:1}
+td.n,th.n{text-align:right}
+.ad{color:var(--ad);font-weight:600}.at{color:var(--at);font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}
+[data-f=ad] tr[data-k=at],[data-f=at] tr[data-k=ad]{display:none}
+.empty{color:var(--mut);padding:8px 0}
+details.cfg{margin-top:10px;font-size:.88rem}
+details.cfg summary{cursor:pointer;color:var(--mut)}
+details.cfg label{display:inline-flex;align-items:center;gap:6px;margin:8px 14px 0 0}
+dialog{width:min(640px,calc(100vw - 24px));border:0;border-radius:10px;padding:18px;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0007}
+dialog::backdrop{background:#000a}
+.meta{font-size:.85rem;color:var(--mut);margin:0 0 10px}
+.otext{width:100%;font:inherit;color:inherit;border:1px solid var(--line);resize:vertical;background:var(--soft);padding:12px;border-radius:6px;white-space:pre-wrap;line-height:1.55;max-height:50vh;overflow:auto}
+main.wide{max-width:none}
+.wrap.tall{max-height:68vh}
+.grid{font-size:.82rem}
+.grid th{height:31px;padding:4px 8px;border:1px solid var(--line)}
+.grid thead tr:nth-child(2) th{top:31px;padding:2px 3px;height:auto}
+.grid thead input{width:100%;min-width:76px;padding:3px 5px;font:inherit;font-size:.8rem;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+.grid td{border:1px solid var(--line);padding:4px 8px;min-width:72px;height:27px;cursor:cell}
+.grid td:focus{outline:2px solid var(--acc);outline-offset:-2px;background:var(--soft)}
+.grid td.rn,.grid th.rn{position:sticky;left:0;background:var(--soft);color:var(--mut);text-align:right;min-width:44px;cursor:default;z-index:2}
+.grid th.rn{z-index:3}
+.grid td.miss{background:color-mix(in srgb,var(--bad) 24%,transparent)}
+.grid td.ed{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.grid td.err{box-shadow:inset 0 0 0 2px var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Pré-Fechamento do BCO</h1>
+<label class="drop" id="drop"><input type="file" id="file" accept=".csv,.xlsx,text/csv,.txt">Arraste ou selecione o arquivo do BCO<small>Aceita o .xlsx baixado do sistema (bruto) ou o .csv já corrigido. A leitura é feita só no seu navegador, nada é enviado.</small></label>
+<div class="sign" id="sign" role="status"></div>
+<div class="tabs"><button id="tp" aria-pressed="true" disabled>Pré-Fechamento</button><button id="ta" aria-pressed="false" disabled>Analytics</button><button id="ts" aria-pressed="false" disabled>Planilha</button></div>
+
+<section id="vp" hidden>
+ <div class="panel">
+  <div id="presum" style="margin-bottom:10px"></div>
+  <div class="row" id="chips"></div>
+  <div class="row"><input type="search" id="q" placeholder="Buscar posição, prefixo ou crachá" aria-label="Buscar"><label><input type="checkbox" id="cob" checked> Cobrador obrigatório</label><button class="btn" id="copy">Copiar lista</button></div>
+  <div id="plist"></div>
+ </div>
+ <details class="panel" id="furos"><summary><b>Furos e viagens com motivo registrado</b> <span id="nfuros"></span></summary><div class="wrap" style="margin-top:10px"><table id="tfuros"></table></div></details>
+</section>
+
+<section id="va" hidden>
+ <div class="panel"><h2>Regras de análise</h2>
+  <details class="cfg" open><summary>Ajustar tolerâncias (minutos)</summary>
+   <label>Adiantamento máx. <input type="number" id="c_ad" min="0" value="5"></label>
+   <label>Atraso máx. <input type="number" id="c_at" min="0" value="15"></label>
+   <label>Intervalo no ponto <input type="number" id="c_iv" min="0" value="15"></label>
+   <label>Folga de retenção <input type="number" id="c_fo" min="0" value="2"></label>
+   <label>Tolerância de chegada <input type="number" id="c_ch" min="0" value="5"></label>
+  </details></div>
+ <div id="an"></div>
+</section>
+<section id="vs" hidden>
+ <div class="panel">
+  <div class="row">
+   <label><input type="checkbox" id="exact" checked> Busca exata</label>
+   <label><input type="checkbox" id="onlyp"> Só linhas com pendência</label>
+   <label><input type="checkbox" id="auto" checked> Recalcular tempos e diferenças ao editar horários</label>
+  </div>
+  <div class="row">
+   <button class="btn" id="gclear">Limpar filtros</button>
+   <button class="btn" id="gundo">Desfazer edições</button>
+   <button class="btn fill" id="dlx">Baixar XLSX corrigido</button>
+   <button class="btn fill" id="dlc">Baixar CSV corrigido</button>
+  </div>
+  <p class="meta" id="sst" style="margin-bottom:4px"></p>
+  <p class="meta">Células vermelhas = faltando; verdes = já editadas. Escreva <b>(vazio)</b> num filtro para achar células em branco. Enter desce, Esc cancela, Tab vai para a direita e dá para colar blocos copiados do Excel. <span id="gcount"></span></p>
+  <div class="wrap tall"><table class="grid" id="grid"><thead id="gh"></thead><tbody id="gb" spellcheck="false"></tbody></table></div>
+ </div>
+</section>
+</main>
+
+<dialog id="dpos" style="width:min(980px,calc(100vw - 24px))"><h2 id="pt"></h2><p class="meta" id="pm"></p><div id="pb"></div><div class="row" style="margin:12px 0 0;justify-content:flex-end"><button class="btn" id="pclose">Fechar</button></div></dialog>
+<dialog id="dlg"><h2 id="dt">Ocorrência administrativa</h2><p class="meta" id="dm"></p><textarea class="otext" id="do" rows="11" aria-label="Texto da ocorrência (editável)"></textarea>
+ <div class="row" style="margin:12px 0 0;justify-content:flex-end"><span id="cmsg" class="meta" style="margin:0"></span><button class="btn fill" id="dcopy">Copiar texto</button><button class="btn" id="dclose">Fechar</button></div></dialog>
+
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cfg={ad:5,at:15,iv:15,fo:2,ch:5};
+let trips=[],info={},fsel=new Set();
+const FIELDS=['prefixo','previsto de saída','saída real','previsto de chegada','chegada real','tempo previsto','tempo real','crachá do motorista','crachá do cobrador'];
+
+/* ---------- leitura ---------- */
+function decode(buf){
+ let t=new TextDecoder('utf-8').decode(buf);
+ if(t.charCodeAt(0)==0xFEFF)t=t.slice(1);
+ if(t.includes('\ufffd'))return new TextDecoder('windows-1252').decode(buf);
+ if(/[ÃÂ]/.test(t)&&!/[^\u0000-\u00ff]/.test(t)){ // UTF-8 gravado duas vezes (ex.: "NÃ£o")
+  try{t=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(t,c=>c.charCodeAt(0)))}catch(e){}}
+ return t}
+function parseCSV(t){
+ const l=t.split('\n')[0],d=(l.match(/;/g)||[]).length>(l.match(/,/g)||[]).length?';':',';
+ const rows=[];let r=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==d){r.push(f);f=''}
+  else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.length>1||r[0]!=='')rows.push(r);r=[]}
+  else f+=c}
+ if(f!==''||r.length){r.push(f);rows.push(r)}
+ return rows}
+/* ---------- XLSX (leitor próprio, sem bibliotecas) ---------- */
+async function unzip(buf){
+ const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;
+ while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error('Arquivo XLSX inválido.');
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const z={};
+ for(let i=0;i<n;i++){
+  const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  p+=46+nl+xl+cl;
+  z[nm]=async()=>{const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),d=u.slice(s,s+cs);if(m===0)return d;
+   return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}}
+ return z}
+async function readXlsx(buf){
+ if(typeof DecompressionStream=='undefined')throw new Error('Este navegador é antigo para ler XLSX. Atualize o navegador ou use o CSV.');
+ const z=await unzip(buf),txt=async n=>new TextDecoder().decode(await z[n]()),X=s=>new DOMParser().parseFromString(s,'application/xml');
+ const ss=z['xl/sharedStrings.xml']?[...X(await txt('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+ const name=Object.keys(z).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+ if(!name)throw new Error('Não encontrei planilha dentro do XLSX.');
+ const out=[];
+ for(const row of X(await txt(name)).getElementsByTagName('row')){
+  const r=[];let ci=0;
+  for(const c of row.getElementsByTagName('c')){ // o export do sistema não traz o atributo r: vale a ordem das células
+   const ref=c.getAttribute('r');if(ref){let k=0;for(const ch of ref.replace(/\d/g,''))k=k*26+ch.charCodeAt(0)-64;ci=k-1}
+   const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val='';
+   if(t=='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+   else if(v){val=v.textContent;if(t=='s')val=ss[+val]??''}
+   r[ci++]=val}
+  const a=Array.from(r,x=>(x??'').trim());a.no=+row.getAttribute('r')||out.length+1;out.push(a)}
+ const h=out.findIndex(r=>r[0]=='Empresa'||r.includes('Prev. Início'));
+ const rows=(h>=0?out.slice(h+1):out).filter(r=>r.some(x=>x!==''));
+ rows.forEach(r=>{while(r.length<22)r.push('');
+  [7,8,11,12].forEach(k=>{if(/^\d*\.\d+(E-\d+)?$/i.test(r[k])&&+r[k]<1){const m=Math.round(+r[k]*1440);r[k]=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}});
+  if(/^\d{5}(\.\d+)?$/.test(r[1])){const d=new Date(Date.UTC(1899,11,30)+Math.floor(+r[1])*864e5);r[1]=String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()}});
+ rows.meta={z,name,nos:rows.map(r=>r.no)};
+ return rows}
+const tm=s=>{const m=/^(\d{1,2}):(\d{2})/.exec((s||'').trim());return m?+m[1]*60+ +m[2]:null};
+const hm=m=>{if(m==null)return'—';m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const num=s=>{const n=parseInt(s,10);return isNaN(n)?null:n};
+const pct=(a,b)=>b?(100*a/b).toFixed(1).replace('.',',')+'%':'—';
+const sg=n=>n>0?'+'+n:String(n);
+
+function build(rows){
+  return rows.filter(r=>r.length>=20).map((r,i)=>{
+  const g=k=>(r[k]||'').trim();
+  let pi=tm(g(7)),pf=tm(g(11)),ri=tm(g(8)),rf=tm(g(12));
+  if(pi!=null&&pi<240)pi+=1440;
+  if(pf!=null){if(pi!=null)while(pf<pi)pf+=1440}
+  if(ri!=null&&pi!=null)ri+=1440*Math.round((pi-ri)/1440);
+  if(rf!=null&&(pf!=null||pi!=null)){const ref=pf??pi;rf+=1440*Math.round((ref-rf)/1440)}
+  const t={i,dia:g(1),linhaFull:g(2),linha:(g(2).split(' - ')[0]||g(3)).trim(),atend:g(3),pos:g(4)||'(sem posição)',pref:g(5),sent:g(6),pi,ri,pf,rf,tp:num(g(15)),tr:num(g(16)),mot:g(18),cob:g(19),motivo:g(20)};
+  t.furo=/^FURO/i.test(t.motivo);
+  t.miss=[];
+  if(!t.furo){
+   if(!t.pref)t.miss.push(FIELDS[0]);
+   if(pi==null)t.miss.push(FIELDS[1]);
+   if(ri==null)t.miss.push(FIELDS[2]);
+   if(pf==null)t.miss.push(FIELDS[3]);
+   if(rf==null)t.miss.push(FIELDS[4]);
+   if(!t.tp)t.miss.push(FIELDS[5]);
+   if(!t.tr)t.miss.push(FIELDS[6]);
+   if(!t.mot)t.miss.push(FIELDS[7]);
+   if(!t.cob)t.miss.push(FIELDS[8]);}
+  return t})}
+
+/* ---------- análise ---------- */
+function analyze(){
+ const by={};
+ trips.forEach(t=>{t.sd=t.cd=t.sc=t.cc=t.ret=t.inc=null;
+  if(t.furo)return;
+  if(t.ri!=null&&t.pi!=null){t.sd=t.ri-t.pi;t.sc=t.sd<-cfg.ad?'ad':t.sd>cfg.at?'at':'ok'}
+  if(t.rf!=null&&t.pf!=null){t.cd=t.rf-t.pf;t.cc=t.cd<-cfg.ch?'ant':t.cd>cfg.ch?'atr':'hor'}
+  (by[t.pos]=by[t.pos]||[]).push(t)});
+ for(const p in by){
+  const a=by[p].sort((x,y)=>(x.pi??1e9)-(y.pi??1e9));
+  for(let i=1;i<a.length;i++){const A=a[i-1],B=a[i];
+   if(A.rf==null||B.ri==null||B.pi==null)continue;
+   const ideal=Math.max(B.pi,A.rf+cfg.iv),exc=B.ri-ideal;
+   if(exc>cfg.fo)B.ret={A,ideal,exc,herd:Math.max(0,A.rf+cfg.iv-B.pi)};
+   if(B.ri<A.rf)B.inc={A,d:A.rf-B.ri}}}}
+
+/* ---------- ocorrências ---------- */
+function occ(t,k){
+ const fim=' tendo ciência que tal ação não compactua com as normas da BsBus Mobilidade, tal como causa transtornos aos passageiros e pode vir a gerar multas por parte da SEMOB-DF pelo descumprimento do estabelecido em Ordem de Serviço.';
+ const ini='Solicitamos esclarecimentos sobre fato observado pelo CCO onde foi constatada ';
+ let txt,tit;
+ if(k=='ad'){tit='Saída antecipada';txt=`${ini}uma saída antecipada de viagem por parte de V. Sa. no dia ${t.dia}, onde na viagem de ${hm(t.pi)}, a saída real foi às ${hm(t.ri)}, gerando adiantamento de ${-t.sd} minutos,${fim}`}
+ else if(k=='at'){tit='Saída atrasada';txt=`${ini}uma saída atrasada de viagem por parte de V. Sa. no dia ${t.dia}, onde na viagem de ${hm(t.pi)}, a saída real foi às ${hm(t.ri)}, gerando atraso de ${t.sd} minutos,${fim}`}
+ else{const r=t.ret;tit='Retenção no ponto';txt=`${ini}uma retenção excedente na saída de viagem por parte de V. Sa. no dia ${t.dia}, onde na viagem de ${hm(t.pi)}, a saída real foi às ${hm(t.ri)}. Considerando que a viagem anterior terminou às ${hm(r.A.rf)}, a saída deveria ter ocorrido às ${hm(r.ideal)}, gerando retenção de ${r.exc} minutos além do permitido,${fim}`}
+ return{tit,meta:`Motorista (crachá): ${t.mot||'não informado'} · Posição ${t.pos} · Prefixo ${t.pref||'—'} · ${t.linha}`,txt}}
+let cur=null;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-o]');if(!b)return;
+ cur=occ(trips[+b.dataset.o],b.dataset.k);
+ $('#dt').textContent='Ocorrência administrativa: '+cur.tit;$('#dm').textContent=cur.meta;$('#do').value=cur.txt;$('#cmsg').textContent='';
+ $('#dlg').showModal()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-p]');if(!b)return;
+ const p=b.dataset.p,l=trips.filter(t=>t.pos==p).sort((a,b)=>(a.pi??1e9)-(b.pi??1e9));
+ $('#pt').textContent='Posição '+p;
+ $('#pm').textContent='Linha '+[...new Set(l.map(t=>t.linha))].join(' / ')+' · '+l.length+' viagens, em ordem de horário previsto de saída';
+ $('#pb').innerHTML=tbl(['Sentido','#Prev. saída','#Real saída','#Dif.','#Prev. fim','#Real fim','Prefixo','Motorista','Cobrador','Situação'],l.map(t=>{
+  const st=t.furo?`<span class="bad">${esc(t.motivo)}</span>`:[t.sc=='ad'?'<span class="ad">Adiantada</span>':t.sc=='at'?'<span class="at">Atrasada</span>':t.sc?'Saída ok':'',t.ret?`<span class="at">Retenção +${t.ret.exc}</span>`:'',t.motivo?esc(t.motivo):''].filter(Boolean).join(', ');
+  return`<tr><td>${esc(t.sent)}</td><td class="n">${hm(t.pi)}</td><td class="n">${hm(t.ri)}</td><td class="n">${t.sd==null?'—':sg(t.sd)}</td><td class="n">${hm(t.pf)}</td><td class="n">${hm(t.rf)}</td><td>${esc(t.pref)||'—'}</td><td>${esc(t.mot)||'—'}</td><td>${esc(t.cob)||'—'}</td><td>${st}</td></tr>`}));
+ $('#dpos').showModal()});
+$('#pclose').onclick=()=>$('#dpos').close();
+$('#dpos').addEventListener('click',e=>{if(e.target==$('#dpos'))$('#dpos').close()});
+$('#dclose').onclick=()=>$('#dlg').close();
+$('#dlg').addEventListener('click',e=>{if(e.target==$('#dlg'))$('#dlg').close()});
+function copyTxt(s,msgEl){
+ const ok=()=>{if(msgEl){msgEl.textContent='Copiado!';setTimeout(()=>msgEl.textContent='',2000)}};
+ if(navigator.clipboard)navigator.clipboard.writeText(s).then(ok,()=>fb());else fb();
+ function fb(){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}}
+$('#dcopy').onclick=()=>copyTxt(cur.meta+'\n\n'+$('#do').value,$('#cmsg'));
+
+/* ---------- pré-fechamento ---------- */
+const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+function pendencias(){
+ const req=$('#cob').checked;
+ return trips.map(t=>({t,m:t.miss.filter(x=>req||x!==FIELDS[8])})).filter(o=>o.m.length)}
+function renderPre(){
+ const all=pendencias(),q=$('#q').value.trim().toLowerCase();
+ const cnt={};all.forEach(o=>o.m.forEach(x=>cnt[x]=(cnt[x]||0)+1));
+ $('#chips').innerHTML=FIELDS.filter(f=>cnt[f]).map(f=>`<button class="chip" aria-pressed="${fsel.has(f)}" data-f="${f}">${f} <b>${cnt[f]}</b></button>`).join('')||'<span class="ok">Nenhum campo essencial faltando.</span>';
+ let items=all.filter(o=>!fsel.size||o.m.some(x=>fsel.has(x)));
+ if(q)items=items.filter(o=>[o.t.pos,o.t.pref,o.t.mot,o.t.cob,o.t.linha].join(' ').toLowerCase().includes(q));
+ const g=new Map();items.forEach(o=>{if(!g.has(o.t.pos))g.set(o.t.pos,[]);g.get(o.t.pos).push(o)});
+ const keys=[...g.keys()].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ const union=l=>FIELDS.filter(f=>l.some(o=>o.m.includes(f)));
+ $('#presum').innerHTML=`<b>${all.length?new Set(all.map(o=>o.t.pos)).size:0}</b> posições com pendência em <b>${all.length}</b> de ${trips.filter(t=>!t.furo).length} viagens realizadas ou programadas (furos não entram).`;
+ $('#plist').innerHTML=keys.length?keys.map(p=>{const l=g.get(p).sort((a,b)=>(a.t.pi??0)-(b.t.pi??0));
+  return`<div class="pos"><button class="btn" style="float:right" data-g="${esc(p)}">Editar na planilha</button><p>Na posição <b>${esc(p)}</b> falta <span class="tag">${join(union(l))}</span>.</p><div style="margin-bottom:2px">Linha <b>${esc([...new Set(l.map(o=>o.t.linha))].join(' / '))}</b></div><ul>${l.map(o=>`<li>${hm(o.t.pi)} → ${hm(o.t.pf)} (${o.t.sent||'—'}): falta ${join(o.m)}${o.t.motivo?` <i>· motivo: ${esc(o.t.motivo)}</i>`:''}</li>`).join('')}</ul></div>`}).join(''):'<div class="empty">Nada a mostrar com esses filtros.</div>';
+ window._summary=keys.map(p=>`Posição ${p}: falta ${join(union(g.get(p)))}`).join('\n')}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;fsel.has(f)?fsel.delete(f):fsel.add(f);renderPre()});
+$('#q').oninput=renderPre;$('#cob').onchange=()=>{renderPre();renderGrid();stats()};
+$('#copy').onclick=()=>{copyTxt(window._summary||'',null);$('#copy').textContent='Copiado!';setTimeout(()=>$('#copy').textContent='Copiar lista',1800)};
+function renderFuros(){
+ const f=trips.filter(t=>t.motivo);
+ $('#nfuros').textContent='('+f.length+')';
+ $('#tfuros').innerHTML='<tr><th>Posição</th><th>Linha</th><th>Previsto</th><th>Prefixo</th><th>Motivo</th></tr>'+f.sort((a,b)=>a.motivo.localeCompare(b.motivo)).map(t=>`<tr><td>${esc(t.pos)}</td><td>${esc(t.linha)}</td><td>${hm(t.pi)}–${hm(t.pf)}</td><td>${esc(t.pref)||'—'}</td><td>${esc(t.motivo)}</td></tr>`).join('')}
+
+/* ---------- analytics ---------- */
+const tbl=(h,rows,cls='')=>`<div class="wrap"><table class="${cls}"><tr>${h.map(x=>`<th${x[0]=='#'?' class="n"':''}>${x.replace('#','')}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${h.length}" class="empty">Nenhum caso.</td></tr>`}</table></div>`;
+const bar=p=>`<div class="bar">${p.map(x=>`<i style="flex:${x[0]};background:var(${x[2]})" title="${x[1]}: ${x[0]}"></i>`).join('')}</div><div class="leg">${p.map(x=>`<span><u style="background:var(${x[2]})"></u>${x[1]}: <b>${x[0]}</b></span>`).join('')}</div>`;
+const btn=(t,k)=>`<button class="btn" data-o="${t.i}" data-k="${k}">Gerar ocorrência</button> <button class="btn" data-p="${esc(t.pos)}">Ver essa posição</button>`;
+function renderAn(){
+ const R=trips.filter(t=>!t.furo),S=R.filter(t=>t.sc),C=R.filter(t=>t.cc);
+ const ad=S.filter(t=>t.sc=='ad'),at=S.filter(t=>t.sc=='at'),ok=S.filter(t=>t.sc=='ok');
+ const ca=C.filter(t=>t.cc=='ant').length,ch=C.filter(t=>t.cc=='hor').length,cr=C.filter(t=>t.cc=='atr').length;
+ const rets=R.filter(t=>t.ret),incs=R.filter(t=>t.inc);
+ const kp=[[trips.length,'viagens no BCO'],[R.length,'realizadas/programadas'],[trips.filter(t=>t.furo).length,'furos'],[pct(ok.length,S.length),'saídas dentro da regra'],[ad.length,`saídas adiantadas > ${cfg.ad} min`],[at.length,`saídas atrasadas > ${cfg.at} min`],[cr,'chegadas atrasadas'],[rets.length,'retenções no ponto']];
+ let h=`<div class="kpis">${kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>`;
+ h+=`<div class="panel"><h2>Saídas</h2>${bar([[ad.length,'Adiantadas','--ad'],[ok.length,'Dentro da regra','--ok'],[at.length,'Atrasadas','--at']])}<h2>Chegadas</h2>${bar([[ca,'Antes do previsto','--ad'],[ch,'No horário','--ok'],[cr,'Atrasadas','--at']])}`;
+ const H={};S.forEach(t=>{const k=Math.floor(t.pi/60),o=H[k]=H[k]||{ad:0,at:0,ok:0};o[t.sc]++});
+ const hs=Object.keys(H).map(Number).sort((a,b)=>a-b),mx=Math.max(1,...hs.map(k=>H[k].ad+H[k].at+H[k].ok));
+ h+=`<h2>Viagens por hora prevista de saída</h2><div class="hours">${hs.map(k=>{const o=H[k],n=o.ad+o.at+o.ok;return`<div class="hc" title="${k%24}h: ${n} viagens, ${o.ad} adiantadas, ${o.at} atrasadas"><div class="st" style="height:${100*n/mx*0.82}%"><i style="flex:${o.at};background:var(--at)"></i><i style="flex:${o.ad};background:var(--ad)"></i><i style="flex:${o.ok};background:var(--ok)"></i></div><span>${k%24}</span></div>`}).join('')}</div></div>`;
+ const irr=[...ad,...at].sort((a,b)=>a.pi-b.pi);
+ h+=`<div class="panel" id="sIrr" data-f=""><h2>Saídas fora da regra (${irr.length})</h2><div class="row"><button class="chip" data-s="" aria-pressed="true">Todas</button><button class="chip" data-s="ad" aria-pressed="false">Adiantadas ${ad.length}</button><button class="chip" data-s="at" aria-pressed="false">Atrasadas ${at.length}</button></div>${tbl(['Posição','Linha','Prefixo','Motorista','#Previsto','#Real','#Dif. (min)','',''],irr.map(t=>`<tr data-k="${t.sc}"><td>${esc(t.pos)}</td><td>${esc(t.linha)}</td><td>${esc(t.pref)}</td><td>${esc(t.mot)||'—'}</td><td class="n">${hm(t.pi)}</td><td class="n">${hm(t.ri)}</td><td class="n ${t.sc}">${sg(t.sd)}</td><td class="${t.sc}">${t.sc=='ad'?'Adiantada':'Atrasada'}</td><td>${btn(t,t.sc)}</td></tr>`))}</div>`;
+ h+=`<div class="panel"><h2>Intervalo entre chegada e próxima saída (${rets.length})</h2><p class="meta">Saída ideal = o maior entre o horário previsto e a chegada anterior + ${cfg.iv} min. Retenção = saída real − saída ideal (acima de ${cfg.fo} min).</p>${tbl(['Posição','Motorista','#Chegou','#Previsto','#Saída ideal','#Saiu','#Retenção','#Atraso herdado',''],rets.sort((a,b)=>b.ret.exc-a.ret.exc).map(t=>`<tr><td>${esc(t.pos)}</td><td>${esc(t.mot)||'—'}</td><td class="n">${hm(t.ret.A.rf)}</td><td class="n">${hm(t.pi)}</td><td class="n">${hm(t.ret.ideal)}</td><td class="n">${hm(t.ri)}</td><td class="n at">+${t.ret.exc}</td><td class="n">${t.ret.herd}</td><td>${btn(t,'ret')}</td></tr>`))}`;
+ if(incs.length)h+=`<h2 style="margin-top:14px">Dados inconsistentes: saiu antes de chegar da viagem anterior (${incs.length})</h2>${tbl(['Posição','Motorista','#Chegada anterior','#Saída real','#Sobreposição'],incs.map(t=>`<tr><td>${esc(t.pos)}</td><td>${esc(t.mot)||'—'}</td><td class="n">${hm(t.inc.A.rf)}</td><td class="n">${hm(t.ri)}</td><td class="n bad">${t.inc.d} min</td></tr>`))}`;
+ h+=`</div>`;
+ const L={};trips.forEach(t=>{const o=L[t.linha]=L[t.linha]||{n:0,f:0,ad:0,at:0,ok:0,cr:0,ret:0,d:0,dn:0};o.n++;if(t.furo){o.f++;return}if(t.sc)o[t.sc]++;if(t.cc=='atr')o.cr++;if(t.ret)o.ret++;if(t.tp&&t.tr){o.d+=t.tr-t.tp;o.dn++}});
+ h+=`<div class="panel"><h2>Por linha</h2>${tbl(['Linha','#Viagens','#Furos','#% saída ok','#Adiant.','#Atras.','#Chegada atras.','#Retenções','#Δ tempo médio'],Object.entries(L).sort((a,b)=>(b[1].ad+b[1].at+b[1].ret)-(a[1].ad+a[1].at+a[1].ret)).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.f}</td><td class="n">${pct(o.ok,o.ok+o.ad+o.at)}</td><td class="n ad">${o.ad}</td><td class="n at">${o.at}</td><td class="n">${o.cr}</td><td class="n">${o.ret}</td><td class="n">${o.dn?sg(Math.round(o.d/o.dn*10)/10):'—'} min</td></tr>`))}</div>`;
+ const M={};R.forEach(t=>{const k=t.mot||'(sem crachá)',o=M[k]=M[k]||{n:0,ad:0,at:0,ret:0};o.n++;if(t.sc=='ad')o.ad++;if(t.sc=='at')o.at++;if(t.ret)o.ret++});
+ const mr=Object.entries(M).filter(([k,o])=>o.ad+o.at+o.ret).sort((a,b)=>(b[1].ad+b[1].at+b[1].ret)-(a[1].ad+a[1].at+a[1].ret));
+ h+=`<div class="panel"><h2>Motoristas com mais ocorrências</h2>${tbl(['Crachá','#Viagens','#Adiant.','#Atras.','#Retenções','#Total'],mr.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n ad">${o.ad}</td><td class="n at">${o.at}</td><td class="n">${o.ret}</td><td class="n"><b>${o.ad+o.at+o.ret}</b></td></tr>`))}</div>`;
+ const F={};trips.filter(t=>t.motivo).forEach(t=>F[t.motivo]=(F[t.motivo]||0)+1);
+ h+=`<div class="panel"><h2>Motivos registrados</h2>${tbl(['Motivo','#Quantidade'],Object.entries(F).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v}</td></tr>`))}</div>`;
+ $('#an').innerHTML=h}
+$('#an').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;$('#sIrr').dataset.f=b.dataset.s;$('#sIrr').querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x==b))});
+['ad','at','iv','fo','ch'].forEach(k=>$('#c_'+k).onchange=e=>{const v=parseInt(e.target.value,10);cfg[k]=isNaN(v)||v<0?cfg[k]:v;e.target.value=cfg[k];if(trips.length){analyze();renderAn()}});
+
+/* ---------- planilha editável ---------- */
+const HEAD=['Empresa',"'FT_ViagensBI'[Data_Sem_Hora]",'Linha','Atendimento','Posição','Prefixo','Sentido','Prev. Início','Real. Início',"'FT_ViagensBI'[irregularidadeTP]","'FT_ViagensBI'[diferencaTP]",'Prev. Fim','Real. Fim',"'FT_ViagensBI'[diferencaTS]","'FT_ViagensBI'[irregularidadeTS]",'Tempo Prev.','Tempo Real.',"'FT_ViagensBI'[tempoViagemDiferenca]",'Motorista','Cobrador','Motivo','Viagem Extra'];
+const FC=[5,7,8,11,12,15,16,18,19],TIMEC=[7,8,11,12],NUMC=new Set([10,13,15,16,17]);
+let rows=[],orig=[],fv=Array(22).fill(''),dirty={p:false,a:false},ftimer;
+const lab=h=>h.replace(/^'FT_ViagensBI'\[(.*)\]$/,'$1');
+function prep(r,strip=true){
+ if(strip&&r.length&&(r[0][7]||'').trim()&&!/^\d{1,2}:\d{2}/.test(r[0][7].trim()))r=r.slice(1);
+ return r.filter(x=>x.length>=20).map(x=>{x=x.map(v=>(v??'').trim());while(x.length<22)x.push('');return x.slice(0,22)})}
+const mset=r=>{const s=new Set(),req=$('#cob').checked;(trips[r]?trips[r].miss:[]).forEach(m=>{const k=FIELDS.indexOf(m);if(k==8&&!req)return;s.add(FC[k])});return s};
+const badv=(c,v)=>v!==''&&(TIMEC.includes(c)?!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v):NUMC.has(c)?!/^-?\d+$/.test(v):false);
+const cellCls=(r,c,ms)=>(ms.has(c)?'miss ':'')+(rows[r][c]!==orig[r][c]?'ed ':'')+(badv(c,rows[r][c])?'err':'');
+function rowHtml(r){const ms=mset(r);
+ return`<tr data-r="${r}"><td class="rn">${r+1}</td>${rows[r].map((v,c)=>`<td contenteditable="true" data-c="${c}" class="${cellCls(r,c,ms)}">${esc(v)}</td>`).join('')}</tr>`}
+function renderGrid(){
+ const ex=$('#exact').checked,only=$('#onlyp').checked,act=fv.map(x=>x.trim().toLowerCase()),req=$('#cob').checked,out=[];let tot=0;
+ for(let r=0;r<rows.length;r++){
+  let ok=true;
+  for(let c=0;c<22&&ok;c++){const t=act[c];if(!t)continue;const v=rows[r][c].toLowerCase();ok=t=='(vazio)'?v==='':ex?v===t:v.includes(t)}
+  if(!ok||(only&&!mset(r).size))continue;
+  tot++;if(out.length<1500)out.push(rowHtml(r))}
+ $('#gb').innerHTML=out.join('');
+ $('#gcount').textContent=`Mostrando ${out.length} de ${rows.length} linhas`+(tot>out.length?` (refine a busca para ver as outras ${tot-out.length})`:'')+'.'}
+function stats(){
+ let e=0;rows.forEach((r,i)=>r.forEach((v,c)=>{if(v!==orig[i][c])e++}));
+ const req=$('#cob').checked,p=trips.filter(t=>t.miss.some(m=>m!==FIELDS[8]||req)).length;
+ $('#sst').innerHTML=`<b>${e}</b> células editadas · <b>${p}</b> viagens ainda com pendência`}
+function initSheet(){
+ fv=Array(22).fill('');orig=rows.map(r=>r.slice());
+ $('#gh').innerHTML=`<tr><th class="rn">#</th>${HEAD.map(h=>`<th title="${esc(h)}">${esc(lab(h))}</th>`).join('')}</tr><tr><th class="rn"></th>${HEAD.map((h,c)=>`<th><input type="search" data-fc="${c}" placeholder="filtrar" aria-label="Filtrar ${esc(lab(h))}"></th>`).join('')}</tr>`;
+ renderGrid();stats()}
+function refreshRow(r){
+ const tr=$(`#gb tr[data-r="${r}"]`);if(!tr)return;const ms=mset(r);
+ tr.querySelectorAll('td[data-c]').forEach(td=>{const c=+td.dataset.c;
+  if(td!==document.activeElement&&td.textContent!==rows[r][c])td.textContent=rows[r][c];
+  td.className=cellCls(r,c,ms)})}
+function derive(r,c){
+ const R=rows[r],pi=tm(R[7]),ri=tm(R[8]),pf=tm(R[11]),rf=tm(R[12]),w=d=>((d+720)%1440+1440)%1440-720;
+ if(c==7||c==8)R[10]=pi!=null&&ri!=null?String(w(ri-pi)):'';
+ if(c==11||c==12)R[13]=pf!=null&&rf!=null?String(w(rf-pf)):'';
+ if(c==8||c==12)R[16]=ri!=null&&rf!=null?String(((rf-ri)%1440+1440)%1440):'';
+ if(c==8||c==12||c==15||c==16){const a=num(R[16]),b=num(R[15]);R[17]=a!=null&&b!=null?String(a-b):''}}
+function commit(td){
+ const r=+td.parentNode.dataset.r,c=+td.dataset.c;
+ let v=td.textContent.replace(/\s+/g,' ').trim();
+ if(TIMEC.includes(c)){const m=/^(\d{1,2})\s*[:h.]?\s*(\d{2})$/.exec(v);if(m)v=m[1].padStart(2,'0')+':'+m[2]}
+ td.textContent=v;
+ if(v===rows[r][c]){refreshRow(r);return}
+ rows[r][c]=v;
+ if($('#auto').checked&&[7,8,11,12,15,16].includes(c))derive(r,c);
+ trips=build(rows);analyze();dirty.p=dirty.a=true;refreshRow(r);stats()}
+const gb=$('#gb');
+gb.addEventListener('focusin',e=>{const td=e.target.closest('td[data-c]');if(!td)return;const g=document.createRange();g.selectNodeContents(td);const s=getSelection();s.removeAllRanges();s.addRange(g)});
+gb.addEventListener('focusout',e=>{const td=e.target.closest('td[data-c]');if(td)commit(td)});
+gb.addEventListener('keydown',e=>{
+ const td=e.target.closest('td[data-c]');if(!td)return;
+ const mv=d=>{const tr=td.parentNode[d>0?'nextElementSibling':'previousElementSibling'];const n=tr&&tr.children[td.cellIndex];if(n){e.preventDefault();n.focus()}};
+ if(e.key=='Enter'){e.preventDefault();e.shiftKey?mv(-1):mv(1);if(document.activeElement==td)td.blur()}
+ else if(e.key=='ArrowDown')mv(1);else if(e.key=='ArrowUp')mv(-1);
+ else if(e.key=='Escape'){td.textContent=rows[+td.parentNode.dataset.r][+td.dataset.c];td.blur()}});
+gb.addEventListener('paste',e=>{
+ const td=e.target.closest('td[data-c]');if(!td)return;e.preventDefault();
+ const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\r/g,'').replace(/\n$/,'');
+ let tr=td.parentNode;const c0=+td.dataset.c;
+ t.split('\n').forEach(l=>{if(!tr)return;l.split('\t').forEach((v,j)=>{const cell=c0+j<22?tr.children[c0+j+1]:null;if(cell){cell.textContent=v;commit(cell)}});tr=tr.nextElementSibling})});
+$('#gh').addEventListener('input',e=>{const c=e.target.dataset.fc;if(c==null)return;fv[+c]=e.target.value;clearTimeout(ftimer);ftimer=setTimeout(renderGrid,150)});
+$('#exact').onchange=$('#onlyp').onchange=renderGrid;
+$('#gclear').onclick=()=>{fv.fill('');$('#gh').querySelectorAll('input').forEach(i=>i.value='');renderGrid()};
+$('#gundo').onclick=()=>{if(!confirm('Desfazer todas as edições feitas na planilha?'))return;rows=orig.map(r=>r.slice());trips=build(rows);analyze();dirty.p=dirty.a=true;renderGrid();stats()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-g]');if(!b)return;
+ fv.fill('');fv[4]=b.dataset.g;$('#exact').checked=true;$('#onlyp').checked=false;
+ $('#gh').querySelectorAll('input').forEach(i=>i.value=fv[+i.dataset.fc]);renderGrid();show('s')});
+
+/* ---------- exportar (XLSX escrito à mão, sem bibliotecas) ---------- */
+const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){
+ const te=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of files){
+  const nm=te.encode(f.n),d=typeof f.d=='string'?te.encode(f.d):f.d,c=crc(d);
+  const l=new DataView(new ArrayBuffer(30));l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,0x21,true);l.setUint32(14,c,true);l.setUint32(18,d.length,true);l.setUint32(22,d.length,true);l.setUint16(26,nm.length,true);
+  const h=new DataView(new ArrayBuffer(46));h.setUint32(0,0x02014b50,true);h.setUint16(4,20,true);h.setUint16(6,20,true);h.setUint16(8,0x800,true);h.setUint16(14,0x21,true);h.setUint32(16,c,true);h.setUint32(20,d.length,true);h.setUint32(24,d.length,true);h.setUint16(28,nm.length,true);h.setUint32(42,off,true);
+  parts.push(new Uint8Array(l.buffer),nm,d);cd.push(new Uint8Array(h.buffer),nm);off+=30+nm.length+d.length}
+ const n=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,n,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function makeXlsx(){
+ const x=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+ const cell=(v,r,c)=>{if(v==='')return'';const ref=String.fromCharCode(65+c)+r;
+  return NUMC.has(c)&&/^-?\d+$/.test(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`};
+ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/',all=[HEAD,...rows];
+ return zip([
+  {n:'[Content_Types].xml',d:H+`<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
+  {n:'_rels/.rels',d:H+`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+  {n:'xl/workbook.xml',d:H+`<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${M}officeDocument/2006/relationships"><sheets><sheet name="BCO" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+  {n:'xl/_rels/workbook.xml.rels',d:H+`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},
+  {n:'xl/worksheets/sheet1.xml',d:H+`<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="22" width="16" customWidth="1"/></cols><sheetData>${all.map((r,i)=>`<row r="${i+1}">${r.map((v,c)=>cell(v,i+1,c)).join('')}</row>`).join('')}</sheetData></worksheet>`}])}
+async function makeXlsxOrig(){ // devolve o arquivo original com só as células editadas trocadas
+ const m=info.x,sx=new TextDecoder('utf-8',{ignoreBOM:true}).decode(await m.z[m.name]());
+ const nos=new Map(m.nos.map((n,i)=>[n,i])),rowRe=/<row\b[^>]*>[\s\S]*?<\/row>/g,cellRe=/<c(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/c>)/g;
+ const xe=v=>v.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+ const rn=rx=>{const o=rx.match(/^<row\b[^>]*>/)[0];return[o,+((/\sr="(\d+)"/.exec(o)||[])[1])]};
+ const cmapOf=rx=>{const cm=[];let k=0;for(const x of rx.match(cellRe)||[]){const q=/\sr="([A-Z]+)\d+"/.exec(x);let c=k;if(q){c=0;for(const ch of q[1])c=c*26+ch.charCodeAt(0)-64;c--}cm[c]=x;k=c+1}return cm};
+ const CI=Array.from({length:22},()=>({}));let hasRef=false;
+ for(const rx of sx.match(rowRe)||[]){if(!nos.has(rn(rx)[1]))continue;
+  cmapOf(rx).forEach((x,c)=>{if(c>21)return;const ci=CI[c],val=/<v>[^<]+<\/v>/.test(x),sm=/\ss="(\d+)"/.exec(x);
+   if(/^<c\s[^>]*\br="/.test(x))hasRef=true;
+   if(sm&&ci.s==null)ci.s=sm[1];if(val&&!/\st="/.test(x))ci.num=true;
+   if(!val&&ci.e==null)ci.e=x.replace(/\sr="[^"]*"/,'')})}
+ const mk=(c,n,v)=>{const ref=hasRef?` r="${String.fromCharCode(65+c)}${n}"`:'',ci=CI[c];
+  if(v==='')return ci.e?ci.e.replace(/^<c/,'<c'+ref):`<c${ref}></c>`;
+  if(ci.num&&/^-?\d+(\.\d+)?$/.test(v))return`<c${ref}${ci.s!=null?` s="${ci.s}"`:''}><v>${v}</v></c>`;
+  return`<c${ref} t="str"><v>${xe(v)}</v></c>`};
+ const sheet=sx.replace(rowRe,rx=>{const[o,n]=rn(rx),i=nos.get(n);if(i==null)return rx;
+  const cm=cmapOf(rx),parts=[];let ch=false;
+  for(let c=0;c<22;c++){const nv=rows[i][c];
+   if(nv===orig[i][c]){if(cm[c]!==undefined)parts.push(cm[c])}else{parts.push(mk(c,n,nv));ch=true}}
+  return ch?o+parts.join('')+'</row>':rx});
+ const files=[];
+ for(const n of Object.keys(m.z)){if(n.endsWith('/'))continue;files.push({n,d:n==m.name?sheet:await m.z[n]()})}
+ return zip(files)}
+const W1252=(()=>{const m={},d=new TextDecoder('windows-1252');for(let b=128;b<160;b++){const ch=d.decode(Uint8Array.of(b));if(ch!=='\ufffd')m[ch]=b}return m})();
+function enc1252(t){const o=new Uint8Array(t.length);let n=0;for(const ch of t){const c=ch.codePointAt(0);o[n++]=c<256&&(c<128||c>159)?c:(W1252[ch]??63)}return o.slice(0,n)}
+function makeCsv(){ // igual ao CSV manual: separado por ponto e vírgula, Windows-1252, sem cabeçalho, linhas CRLF
+ const q=v=>/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ return new Blob([enc1252(rows.map(r=>r.map(q).join(';')).join('\r\n')+'\r\n')],{type:'text/csv;charset=windows-1252'})}
+function save(b,ext){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(info.base||'bco')+'_corrigido.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+$('#dlx').onclick=async()=>{let b;try{b=info.x?await makeXlsxOrig():makeXlsx()}catch(e){console.error(e);b=makeXlsx()}save(b,'xlsx')};$('#dlc').onclick=()=>save(makeCsv(),'csv');
+
+/* ---------- abas (tudo é calculado uma vez; trocar só mostra/esconde) ---------- */
+const V={p:['#vp','#tp'],a:['#va','#ta'],s:['#vs','#ts']};
+function show(v){
+ for(const k in V){$(V[k][0]).hidden=k!=v;$(V[k][1]).setAttribute('aria-pressed',k==v)}
+ $('main').classList.toggle('wide',v=='s');
+ if(v=='p'&&dirty.p){renderPre();renderFuros();dirty.p=false}
+ if(v=='a'&&dirty.a){renderAn();dirty.a=false}}
+$('#tp').onclick=()=>show('p');$('#ta').onclick=()=>show('a');$('#ts').onclick=()=>show('s');
+
+/* ---------- carregar arquivo ---------- */
+async function load(f){
+ if(!f)return;
+ try{
+  const buf=await f.arrayBuffer(),u=new Uint8Array(buf,0,4);
+  const xl=u[0]==0x50&&u[1]==0x4B,old=u[0]==0xD0&&u[1]==0xCF;
+  if(old)throw new Error('Formato .xls antigo. Salve como .xlsx ou .csv.');
+  const raw=xl?await readXlsx(buf):parseCSV(decode(buf));
+  info.base=f.name.replace(/\.[^.]+$/,'');info.x=xl?raw.meta:null;rows=prep(raw,!xl);trips=build(rows);
+  if(!trips.length)throw new Error('Não encontrei linhas de viagem. Confira se é o CSV do BCO (22 colunas).');
+  fsel.clear();analyze();renderPre();renderFuros();renderAn();initSheet();dirty.p=dirty.a=false;
+  const s=$('#sign');s.style.display='block';
+  s.innerHTML=`BCO <b>${esc(trips[0].dia)}</b> · ${trips.length} VIAGENS · ${new Set(trips.map(t=>t.pos)).size} POSIÇÕES<br>${xl?'XLSX DO SISTEMA (BRUTO)':'CSV CORRIGIDO'} · ${esc(f.name)}`;
+  $('#tp').disabled=$('#ta').disabled=$('#ts').disabled=false;show('p');
+ }catch(e){const s=$('#sign');s.style.display='block';s.textContent='ERRO: '+e.message}}
+$('#file').onchange=e=>load(e.target.files[0]);
+const dz=$('#drop');
+['dragenter','dragover'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+</script>
+</body>
+</html>
